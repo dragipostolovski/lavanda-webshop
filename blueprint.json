@@ -1,0 +1,66 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "meta": {
+    "title": "Лаванда – веб продавница (ДЗ3, АДИС)",
+    "author": "dragipostolovski",
+    "description": "WooCommerce + plugin „Лаванда“: препораки, праг за бесплатна достава, лојалност, пратки и извештаи."
+  },
+  "landingPage": "/",
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "latest"
+  },
+  "features": {
+    "networking": true
+  },
+  "login": true,
+  "steps": [
+    {
+      "step": "setSiteLanguage",
+      "language": "mk_MK"
+    },
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "wordpress.org/plugins",
+        "slug": "woocommerce"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "installTheme",
+      "themeData": {
+        "resource": "wordpress.org/themes",
+        "slug": "storefront"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "git:directory",
+        "url": "https://github.com/dragipostolovski/lavanda-webshop",
+        "ref": "master",
+        "refType": "branch",
+        "path": "lavanda-shop"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire '/wordpress/wp-load.php';\necho lavanda_seed_demo();\nset_theme_mod('storefront_header_background_color', '#ffffff');\nset_theme_mod('storefront_header_link_color', '#2d2440');\nset_theme_mod('storefront_header_text_color', '#6b6280');\nset_theme_mod('storefront_accent_color', '#6a4b99');\nset_theme_mod('storefront_button_background_color', '#6a4b99');\nset_theme_mod('storefront_button_text_color', '#ffffff');\nset_theme_mod('storefront_button_alt_background_color', '#6a4b99');\nset_theme_mod('storefront_button_alt_text_color', '#ffffff');\nset_theme_mod('storefront_heading_color', '#2d2440');\nset_theme_mod('storefront_footer_background_color', '#f3eefa');\nupdate_option('storefront_nux_dismissed', true);\nremove_theme_mod('storefront_styles');\nremove_theme_mod('storefront_woocommerce_styles');\n\n"
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "permalink_structure": "/%postname%/"
+      }
+    }
+  ]
+}
