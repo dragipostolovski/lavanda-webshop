@@ -54,13 +54,29 @@
     },
     {
       "step": "runPHP",
-      "code": "<?php\nrequire '/wordpress/wp-load.php';\necho lavanda_seed_demo();\nset_theme_mod('storefront_header_background_color', '#ffffff');\nset_theme_mod('storefront_header_link_color', '#2d2440');\nset_theme_mod('storefront_header_text_color', '#6b6280');\nset_theme_mod('storefront_accent_color', '#6a4b99');\nset_theme_mod('storefront_button_background_color', '#6a4b99');\nset_theme_mod('storefront_button_text_color', '#ffffff');\nset_theme_mod('storefront_button_alt_background_color', '#6a4b99');\nset_theme_mod('storefront_button_alt_text_color', '#ffffff');\nset_theme_mod('storefront_heading_color', '#2d2440');\nset_theme_mod('storefront_footer_background_color', '#f3eefa');\nupdate_option('storefront_nux_dismissed', true);\nremove_theme_mod('storefront_styles');\nremove_theme_mod('storefront_woocommerce_styles');\n\n"
+      "code": "<?php\nrequire '/wordpress/wp-load.php';\necho lavanda_seed_demo('base');\nset_theme_mod('storefront_header_background_color', '#ffffff');\nset_theme_mod('storefront_header_link_color', '#2d2440');\nset_theme_mod('storefront_header_text_color', '#6b6280');\nset_theme_mod('storefront_accent_color', '#6a4b99');\nset_theme_mod('storefront_button_background_color', '#6a4b99');\nset_theme_mod('storefront_button_text_color', '#ffffff');\nset_theme_mod('storefront_button_alt_background_color', '#6a4b99');\nset_theme_mod('storefront_button_alt_text_color', '#ffffff');\nset_theme_mod('storefront_heading_color', '#2d2440');\nset_theme_mod('storefront_footer_background_color', '#f3eefa');\nremove_theme_mod('storefront_styles');\nremove_theme_mod('storefront_woocommerce_styles');\nupdate_option('storefront_nux_dismissed', true);\n"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire '/wordpress/wp-load.php';\necho lavanda_seed_demo('history');\n"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire '/wordpress/wp-load.php';\necho lavanda_seed_demo('web');\n"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire '/wordpress/wp-load.php';\necho lavanda_seed_demo('finish');\n"
     },
     {
       "step": "setSiteOptions",
       "options": {
         "permalink_structure": "/%postname%/"
       }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire '/wordpress/wp-load.php';\nflush_rewrite_rules();\n"
     }
   ]
 }
