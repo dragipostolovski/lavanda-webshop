@@ -16,14 +16,72 @@
   "login": true,
   "steps": [
     {
-      "step": "setSiteLanguage",
-      "language": "mk_MK"
+      "step": "unzip",
+      "zipFile": {
+        "resource": "url",
+        "url": "https://raw.githubusercontent.com/dragipostolovski/lavanda-webshop/master/vendor/mk_MK-core.zip"
+      },
+      "extractToPath": "/wordpress/wp-content/languages"
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "WPLANG": "mk_MK"
+      }
+    },
+    {
+      "step": "mkdir",
+      "path": "/tmp/wc"
+    },
+    {
+      "step": "writeFile",
+      "path": "/tmp/wc/part0",
+      "data": {
+        "resource": "url",
+        "url": "https://raw.githubusercontent.com/dragipostolovski/lavanda-webshop/master/vendor/woocommerce.zip.part0"
+      }
+    },
+    {
+      "step": "writeFile",
+      "path": "/tmp/wc/part1",
+      "data": {
+        "resource": "url",
+        "url": "https://raw.githubusercontent.com/dragipostolovski/lavanda-webshop/master/vendor/woocommerce.zip.part1"
+      }
+    },
+    {
+      "step": "writeFile",
+      "path": "/tmp/wc/part2",
+      "data": {
+        "resource": "url",
+        "url": "https://raw.githubusercontent.com/dragipostolovski/lavanda-webshop/master/vendor/woocommerce.zip.part2"
+      }
+    },
+    {
+      "step": "writeFile",
+      "path": "/tmp/wc/part3",
+      "data": {
+        "resource": "url",
+        "url": "https://raw.githubusercontent.com/dragipostolovski/lavanda-webshop/master/vendor/woocommerce.zip.part3"
+      }
+    },
+    {
+      "step": "writeFile",
+      "path": "/tmp/wc/part4",
+      "data": {
+        "resource": "url",
+        "url": "https://raw.githubusercontent.com/dragipostolovski/lavanda-webshop/master/vendor/woocommerce.zip.part4"
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\n$o=fopen('/tmp/woocommerce.zip','wb');\nfor($i=0;$i<5;$i++){fwrite($o,file_get_contents(\"/tmp/wc/part$i\"));}\nfclose($o);\necho filesize('/tmp/woocommerce.zip');\n"
     },
     {
       "step": "installPlugin",
       "pluginData": {
-        "resource": "wordpress.org/plugins",
-        "slug": "woocommerce"
+        "resource": "vfs",
+        "path": "/tmp/woocommerce.zip"
       },
       "options": {
         "activate": true
@@ -32,8 +90,8 @@
     {
       "step": "installTheme",
       "themeData": {
-        "resource": "wordpress.org/themes",
-        "slug": "storefront"
+        "resource": "url",
+        "url": "https://raw.githubusercontent.com/dragipostolovski/lavanda-webshop/master/vendor/storefront.zip"
       },
       "options": {
         "activate": true
