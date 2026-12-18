@@ -76,24 +76,53 @@ function lavanda_demo_people() {
 	);
 }
 
-function lavanda_seed_demo() {
+/**
+ * @param string $stage all | base | history | web | finish
+ *   (во Playground секој чекор се извршува посебно за да не истече времето на барањето)
+ */
+function lavanda_seed_demo( $stage = 'all' ) {
 	if ( get_option( 'lavanda_demo_seeded' ) ) {
 		return 'already';
 	}
 	add_filter( 'pre_wp_mail', '__return_false' ); // без е-пошта при генерирање
 	wp_set_current_user( 1 );
-	mt_srand( 269066 );
-	Lavanda_Rules_Store::install();
+	$stages = 'all' === $stage ? array( 'base', 'history', 'web', 'finish' ) : array( $stage );
+	foreach ( $stages as $st ) {
+		mt_srand( 269066 + crc32( $st ) % 1000 );
+		if ( 'base' === $st ) {
+			Lavanda_Rules_Store::install();
+			lavanda_demo_settings();
+			lavanda_demo_create_products();
+			lavanda_demo_shipping_zone();
+			lavanda_demo_create_customers();
+		} elseif ( 'finish' === $st ) {
+			lavanda_demo_create_orders( lavanda_demo_product_ids(), lavanda_demo_customer_list(), 'shipments' );
+			Lavanda_Recommendation_Engine::compute_rules();
+			update_option( 'lavanda_demo_seeded', current_time( 'mysql' ) );
+		} else {
+			lavanda_demo_create_orders( lavanda_demo_product_ids(), lavanda_demo_customer_list(), $st );
+		}
+	}
+	return 'ok: ' . implode( ', ', $stages );
+}
 
-	lavanda_demo_settings();
-	$ids = lavanda_demo_create_products();
-	lavanda_demo_shipping_zone();
-	$customers = lavanda_demo_create_customers();
-	lavanda_demo_create_orders( $ids, $customers );
-	Lavanda_Recommendation_Engine::compute_rules();
+function lavanda_demo_product_ids() {
+	$ids = array();
+	foreach ( array_keys( lavanda_demo_products() ) as $slug ) {
+		$post = get_page_by_path( $slug, OBJECT, 'product' );
+		if ( $post ) {
+			$ids[ $slug ] = $post->ID;
+		}
+	}
+	return $ids;
+}
 
-	update_option( 'lavanda_demo_seeded', current_time( 'mysql' ) );
-	return 'ok';
+function lavanda_demo_customer_list() {
+	$out = array();
+	foreach ( get_users( array( 'role' => 'customer', 'orderby' => 'ID', 'order' => 'ASC' ) ) as $u ) {
+		$out[] = array( 'id' => $u->ID, 'source' => get_user_meta( $u->ID, 'lavanda_source', true ) );
+	}
+	return $out;
 }
 
 function lavanda_demo_settings() {
@@ -138,10 +167,11 @@ function lavanda_demo_settings() {
 		}
 	}
 	// Македонски наслови на страниците на WooCommerce.
+	$slugs = array( 'shop' => 'shop', 'cart' => 'cart', 'checkout' => 'checkout', 'myaccount' => 'my-account' );
 	foreach ( array( 'shop' => 'Продавница', 'cart' => 'Кошничка', 'checkout' => 'Наплата', 'myaccount' => 'Моја сметка' ) as $page => $title ) {
 		$id = wc_get_page_id( $page );
 		if ( $id > 0 ) {
-			wp_update_post( array( 'ID' => $id, 'post_title' => $title ) );
+			wp_update_post( array( 'ID' => $id, 'post_title' => $title, 'post_name' => $slugs[ $page ] ) );
 		}
 	}
 	// Без примерите од WordPress и без виџети во страничната лента.
@@ -269,7 +299,7 @@ function lavanda_demo_create_customers() {
 	return $ids;
 }
 
-function lavanda_demo_pick_basket( $ids ) {
+function lavanda_demo_pick_basket( $ids, $extra_pct = 25 ) {
 	static $bag = null;
 	if ( null === $bag ) {
 		$bag = array();
@@ -280,17 +310,17 @@ function lavanda_demo_pick_basket( $ids ) {
 		}
 	}
 	$basket = $bag[ mt_rand( 0, count( $bag ) - 1 ) ];
-	if ( mt_rand( 1, 100 ) <= 25 ) { // понекогаш уште еден случаен производ
+	if ( mt_rand( 1, 100 ) <= $extra_pct ) { // понекогаш уште еден случаен производ
 		$basket[] = array_rand( $ids );
 	}
 	return array_values( array_unique( $basket ) );
 }
 
 function lavanda_demo_order( $user, $basket, $ids, $date, $args = array() ) {
-	$args  = wp_parse_args( $args, array( 'migrated' => false, 'upsell' => array(), 'payment' => 'cod', 'status' => 'completed' ) );
+	$args  = wp_parse_args( $args, array( 'migrated' => false, 'upsell' => array(), 'payment' => 'cod', 'status' => 'completed', 'qty2' => 12 ) );
 	$order = wc_create_order( array( 'customer_id' => $user['id'], 'created_via' => $args['migrated'] ? 'lavanda-migration' : 'checkout' ) );
 	foreach ( $basket as $slug ) {
-		$order->add_product( wc_get_product( $ids[ $slug ] ), mt_rand( 1, 100 ) <= 12 ? 2 : 1 );
+		$order->add_product( wc_get_product( $ids[ $slug ] ), mt_rand( 1, 100 ) <= $args['qty2'] ? 2 : 1 );
 	}
 	foreach ( $args['upsell'] as $slug => $strategy ) {
 		$item_id = $order->add_product( wc_get_product( $ids[ $slug ] ), 1 );
@@ -323,16 +353,20 @@ function lavanda_demo_order( $user, $basket, $ids, $date, $args = array() ) {
 	return $order;
 }
 
-function lavanda_demo_create_orders( $ids, $customers ) {
+function lavanda_demo_create_orders( $ids, $customers, $phase = 'history' ) {
 	$now      = current_time( 'timestamp' );
 	$migrated = array_values( array_filter( $customers, function ( $c ) { return 'instagram' === $c['source']; } ) );
 	$admin    = array( 'id' => 1, 'source' => 'instagram' );
 
-	// Мигрирана историја (Excel/DM): месеци −5..−3, ~35 нарачки месечно во демото.
+	$web_users = array_merge( array_slice( $migrated, 0, 14 ), array_filter( $customers, function ( $c ) { return 'web' === $c['source']; } ) );
+	$web_users = array_values( $web_users );
+
+	if ( 'history' === $phase ) :
+	// Мигрирана историја (Excel/DM): месеци −5..−3, ~30 нарачки месечно во демото.
 	for ( $m = 5; $m >= 3; $m-- ) {
-		for ( $k = 0; $k < 34; $k++ ) {
+		for ( $k = 0; $k < 30; $k++ ) {
 			$date = strtotime( "-{$m} months", $now ) + mt_rand( -12, 12 ) * DAY_IN_SECONDS;
-			lavanda_demo_order( $migrated[ array_rand( $migrated ) ], lavanda_demo_pick_basket( $ids ), $ids, $date, array( 'migrated' => true ) );
+			lavanda_demo_order( $migrated[ array_rand( $migrated ) ], lavanda_demo_pick_basket( $ids, 10 ), $ids, $date, array( 'migrated' => true, 'qty2' => 8 ) );
 		}
 	}
 	// Ана: 6 завршени нарачки → има попуст за лојалност.
@@ -340,12 +374,13 @@ function lavanda_demo_create_orders( $ids, $customers ) {
 		lavanda_demo_order( $admin, lavanda_demo_pick_basket( $ids ), $ids, strtotime( '-' . ( 5 - $k % 3 ) . ' months', $now ) - $k * DAY_IN_SECONDS, array( 'migrated' => $k < 4 ) );
 	}
 
+	endif;
+
+	if ( 'web' === $phase ) :
 	// Веб продавница: месеци −2..0 со растечки удел на дополнителна продажба.
-	$upsell_pct = array( 2 => 22, 1 => 34, 0 => 41 );
-	$web_users  = array_merge( array_slice( $migrated, 0, 14 ), array_filter( $customers, function ( $c ) { return 'web' === $c['source']; } ) );
-	$web_users  = array_values( $web_users );
+	$upsell_pct = array( 2 => 30, 1 => 45, 0 => 55 );
 	foreach ( $upsell_pct as $m => $pct ) {
-		$count = 0 === $m ? 22 : 34;
+		$count = 0 === $m ? 20 : 30;
 		for ( $k = 0; $k < $count; $k++ ) {
 			$date   = 0 === $m ? $now - mt_rand( 2, 15 ) * DAY_IN_SECONDS : strtotime( "-{$m} months", $now ) + mt_rand( -12, 12 ) * DAY_IN_SECONDS;
 			$basket = lavanda_demo_pick_basket( $ids );
@@ -364,6 +399,11 @@ function lavanda_demo_create_orders( $ids, $customers ) {
 		}
 	}
 
+	endif;
+
+	if ( 'shipments' !== $phase ) {
+		return;
+	}
 	// Пратки во тек (за оперативниот извештај и следењето).
 	$flows = array(
 		array(),

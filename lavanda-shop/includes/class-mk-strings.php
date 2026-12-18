@@ -132,6 +132,7 @@ class Lavanda_MK_Strings {
 		add_filter( 'gettext', array( __CLASS__, 'translate' ), 20, 3 );
 		add_filter( 'gettext_with_context', array( __CLASS__, 'translate_context' ), 20, 4 );
 		add_filter( 'ngettext', array( __CLASS__, 'translate_plural' ), 20, 5 );
+		add_filter( 'ngettext_with_context', array( __CLASS__, 'translate_plural_context' ), 20, 6 );
 
 		// Македонија: општината и поштенскиот број не се задолжителни.
 		add_filter( 'woocommerce_get_country_locale', function ( $locale ) {
@@ -173,6 +174,10 @@ class Lavanda_MK_Strings {
 
 	public static function translate_context( $translation, $text, $context, $domain ) {
 		return self::lookup( $translation, $text, $domain );
+	}
+
+	public static function translate_plural_context( $translation, $single, $plural, $number, $context, $domain ) {
+		return self::translate_plural( $translation, $single, $plural, $number, $domain );
 	}
 
 	public static function translate_plural( $translation, $single, $plural, $number, $domain ) {
