@@ -42,6 +42,7 @@ require_once LAVANDA_DIR . 'includes/class-shipment.php';
 require_once LAVANDA_DIR . 'includes/class-reports.php';
 require_once LAVANDA_DIR . 'includes/class-mk-strings.php';
 require_once LAVANDA_DIR . 'includes/demo-data.php';
+require_once LAVANDA_DIR . 'includes/class-demo-admin.php';
 
 register_activation_hook( __FILE__, array( 'Lavanda_Rules_Store', 'install' ) );
 register_activation_hook( __FILE__, function () {
@@ -66,11 +67,19 @@ add_action( 'plugins_loaded', function () {
 	Lavanda_Shipment::init();
 	Lavanda_Reports::init();
 	Lavanda_MK_Strings::init();
+	Lavanda_Demo_Admin::init();
 	require_once LAVANDA_DIR . 'includes/class-gateway-card-demo.php';
 	add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
 		$gateways[] = 'Lavanda_Gateway_Card_Demo';
 		return $gateways;
 	} );
+} );
+
+// Демо сајт: без индексирање од пребарувачи (кога „Видливост за пребарувачи“ е исклучена).
+add_action( 'send_headers', function () {
+	if ( '0' === (string) get_option( 'blog_public' ) ) {
+		header( 'X-Robots-Tag: noindex, nofollow', true );
+	}
 } );
 
 // 6.1 Пресметај асоцијативни правила – секој ден (WP-Cron) и рачно од админ.
