@@ -43,6 +43,7 @@ require_once LAVANDA_DIR . 'includes/class-reports.php';
 require_once LAVANDA_DIR . 'includes/class-mk-strings.php';
 require_once LAVANDA_DIR . 'includes/demo-data.php';
 require_once LAVANDA_DIR . 'includes/class-demo-admin.php';
+require_once LAVANDA_DIR . 'includes/class-viewer-role.php';
 
 register_activation_hook( __FILE__, array( 'Lavanda_Rules_Store', 'install' ) );
 register_activation_hook( __FILE__, function () {
@@ -68,6 +69,7 @@ add_action( 'plugins_loaded', function () {
 	Lavanda_Reports::init();
 	Lavanda_MK_Strings::init();
 	Lavanda_Demo_Admin::init();
+	Lavanda_Viewer_Role::init();
 	require_once LAVANDA_DIR . 'includes/class-gateway-card-demo.php';
 	add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
 		$gateways[] = 'Lavanda_Gateway_Card_Demo';
