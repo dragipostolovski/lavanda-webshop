@@ -18,9 +18,9 @@ class Lavanda_Reports {
 	}
 
 	public static function menu() {
-		add_menu_page( 'Лаванда – извештаи', 'Лаванда', 'manage_woocommerce', 'lavanda-reports', array( __CLASS__, 'render' ), 'dashicons-chart-bar', 56 );
-		add_submenu_page( 'lavanda-reports', 'Извештаи', 'Извештаи', 'manage_woocommerce', 'lavanda-reports', array( __CLASS__, 'render' ) );
-		add_submenu_page( 'lavanda-reports', 'Правила за препорака', 'Правила за препорака', 'manage_woocommerce', 'lavanda-rules', array( __CLASS__, 'render_rules' ) );
+		add_menu_page( 'Лаванда – извештаи', 'Лаванда', 'lavanda_view_reports', 'lavanda-reports', array( __CLASS__, 'render' ), 'dashicons-chart-bar', 56 );
+		add_submenu_page( 'lavanda-reports', 'Извештаи', 'Извештаи', 'lavanda_view_reports', 'lavanda-reports', array( __CLASS__, 'render' ) );
+		add_submenu_page( 'lavanda-reports', 'Правила за препорака', 'Правила за препорака', 'lavanda_view_reports', 'lavanda-rules', array( __CLASS__, 'render_rules' ) );
 	}
 
 	/** Сите нарачки од последните N месеци (без откажани/неуспешни). */
@@ -224,11 +224,13 @@ class Lavanda_Reports {
 			<p>Пресметани од <?php echo (int) get_option( 'lavanda_rules_basket_count', 0 ); ?> нарачки ·
 				последно: <?php echo esc_html( get_option( 'lavanda_rules_computed_at', '—' ) ); ?> ·
 				прагови: поддршка ≥ <?php echo esc_html( Lavanda_Recommendation_Engine::MIN_SUPPORT * 100 ); ?> %, доверба ≥ <?php echo esc_html( Lavanda_Recommendation_Engine::MIN_CONFIDENCE * 100 ); ?> %.</p>
+			<?php if ( current_user_can( 'manage_woocommerce' ) ) : ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="lavanda_compute_rules">
 				<?php wp_nonce_field( 'lavanda_compute' ); ?>
 				<button class="button button-primary">Пресметај повторно (6.1)</button>
 			</form>
+			<?php endif; ?>
 			<table class="widefat striped lavanda-table" style="margin-top:12px">
 				<thead><tr><th>Ако купи (A)</th><th>Препорачај (B)</th><th>Нарачки со двата</th><th>Поддршка</th><th>Доверба</th><th>Lift</th></tr></thead>
 				<tbody>
@@ -258,7 +260,7 @@ class Lavanda_Reports {
 
 	public static function export_csv() {
 		check_admin_referer( 'lavanda_csv' );
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( ! current_user_can( 'lavanda_view_reports' ) ) {
 			wp_die( 'Немате дозвола.' );
 		}
 		header( 'Content-Type: text/csv; charset=utf-8' );
